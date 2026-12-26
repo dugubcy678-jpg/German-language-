@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Deutsch Trainer Pro</title>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:16px}
+    .app{max-width:600px;margin:10px auto;background:#1e293b;border-radius:16px;padding:20px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .tab{flex:1;min-width:110px;padding:10px;border:0;border-radius:10px;background:#334155;color:#e2e8f0;font-weight:600;cursor:pointer}
+    .tab.active{background:#38bdf8;color:#0f172a}
+    .panel{display:none}
+    .panel.active{display:block}
+    .tag{display:inline-block;background:#334155;padding:4px 10px;border-radius:999px;font-size:12px}
+    .score{float:right;background:#0f172a;padding:4px 10px;border-radius:999px;font-size:12px;color:#38bdf8}
+    .word{font-size:30px;font-weight:700;margin:14px 0 4px}
+    .pron{font-size:15px;color:#38bdf8;margin-bottom:6px}
+    .bn{font-size:18px;color:#e2e8f0;margin-bottom:12px}
+    .ex{background:#0f172a;padding:12px;border-radius:10px;font-size:14px;line-height:1.55}
+    .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    button.btn{flex:1;min-width:120px;padding:11px 14px;border:0;border-radius:10px;font-weight:600;cursor:pointer;background:#38bdf8;color:#0f172a}
+    button.sec{background:#475569;color:#f8fafc}
+    .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    .opts.three{grid-template-columns:repeat(3,1fr)}
+    .opt{padding:12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#f8fafc;font-weight:600;cursor:pointer}
+    .opt.ok{background:#14532d;border-color:#22c55e}
+    .opt.bad{background:#7f1d1d;border-color:#ef4444}
+    .fb{margin-top:12px;font-size:14px;min-height:22px}
+    .slot{min-height:54px;background:#0f172a;border:1px dashed #64748b;border-radius:10px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+    .chip{padding:8px 12px;border-radius:8px;background:#334155;color:#fff;border:0;font-weight:600;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('card',this)">কার্ড</button>
+      <button class="tab" onclick="switchTab('article',this)">আর্টিকেল</button>
+      <button class="tab" onclick="switchTab('quiz',this)">কুইজ</button>
+      <button class="tab" onclick="switchTab('build',this)">বাক্য তৈরি</button>
+    </div>
+
+    <!-- ১. ফ্ল্যাশকার্ড -->
+    <div class="panel active" id="p-card">
+      <span class="tag" id="c-lvl"></span>
+      <span class="score" id="c-count"></span>
+      <div class="word" id="c-word"></div>
+      <div class="pron" id="c-pron"></div>
+      <div class="bn" id="c-bn"></div>
+      <div class="ex" id="c-ex"></div>
+      <div class="row">
+        <button class="btn" onclick="speak(vocab[ci].article + ' ' + vocab[ci].word)">🔊 উচ্চারণ</button>
+        <button class="btn sec" onclick="toggleMeaning()">অর্থ লুকাও/দেখাও</button>
+        <button class="btn" onclick="nextCard()">পরের শব্দ →</button>
+      </div>
+    </div>
+
+    <!-- ২. সঠিক আর্টিকেল (der/die/das) -->
+    <div class="panel" id="p-article">
+      <span class="tag">der / die / das</span>
+      <span class="score" id="a-score">স্কোর: 0</span>
+      <div class="word" id="a-word"></div>
+      <div class="pron" id="a-pron"></div>
+      <div class="bn" id="a-bn"></div>
+      <div class="opts three" id="a-opts"></div>
+      <div class="fb" id="a-fb"></div>
+      <div class="row"><button class="btn" onclick="loadArticleQ()">পরের প্রশ্ন →</button></div>
+    </div>
+
+    <!-- ৩. অর্থ ও শব্দ কুইজ -->
+    <div class="panel" id="p-quiz">
+      <span class="tag">শব্দ ও অর্থ কুইজ</span>
+      <span class="score" id="q-score">স্কোর: 0</span>
+      <div class="word" id="q-bn"></div>
+      <div class="pron" id="q-hint"></div>
+      <div class="opts" id="q-opts"></div>
+      <div class="fb" id="q-fb"></div>
+      <div class="row"><button class="btn" onclick="loadQuizQ()">পরের কুইজ →</button></div>
+    </div>
+
+    <!-- ৪. ছোট ছোট বাক্য তৈরি -->
+    <div class="panel" id="p-build">
+      <span class="tag">বাক্য তৈরি</span>
+      <span class="score" id="b-idx"></span>
+      <div class="bn" id="b-bn" style="margin-top:12px"></div>
+      <div class="pron" id="b-pron"></div>
+      <div class="slot" id="b-slot"></div>
+      <div class="opts" id="b-bank" style="grid-template-columns:repeat(auto-fit,minmax(100px,1fr))"></div>
+      <div class="fb" id="b-fb"></div>
+      <div class="row">
+        <button class="btn sec" onclick="clearSentence()">মুছুন</button>
+        <button class="btn" onclick="checkSentence()">যাচাই করুন</button>
+        <button class="btn sec" onclick="nextSentence()">পরের বাক্য →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const vocab = [
+      {lvl:"A1", article:"das", word:"Haus", pron:"ডাস হাউস (উচ্চারণ: হাউস)", bn:"বাড়ি / ঘর", de:"Das Haus ist groß.", bne:"বাড়িটি বড়।"},
+      {lvl:"A1", article:"das", word:"Wasser", pron:"ডাস ভাসার (উচ্চারণ: ভাসার)", bn:"পানি", de:"Ich trinke Wasser.", bne:"আমি পানি পান করি।"},
+      {lvl:"A1", article:"die", word:"Frau", pron:"ডি ফ্রাউ (উচ্চারণ: ফ্রাউ)", bn:"মহিলা / স্ত্রী", de:"Die Frau liest ein Buch.", bne:"মহিলাটি একটি বই পড়ছেন।"},
+      {lvl:"A1", article:"der", word:"Tisch", pron:"ডেয়ার টিশ (উচ্চারণ: টিশ)", bn:"টেবিল", de:"Der Tisch ist neu.", bne:"টেবিলটি নতুন।"},
+      {lvl:"B1", article:"die", word:"Entscheidung", pron:"ডি এন্টশাইডুং", bn:"সিদ্ধান্ত", de:"Das war eine gute Entscheidung.", bne:"এটা একটি ভালো সিদ্ধান্ত ছিল।"}
+    ];
+
+    const sentences = [
+      {bn:"আমি পানি পান করি।", pron:"ইখ ট্রিঙ্ক ভাসার", parts:["Ich","trinke","Wasser.","heute"]},
+      {bn:"বাড়িটি বড়।", pron:"ডাস হাউস ইস্ট গ্রোস", parts:["Das","Haus","ist","groß."]},
+      {bn:"টেবিলটি নতুন।", pron:"ডেয়ার টিশ ইস্ট নয়", parts:["Der","Tisch","ist","neu."]}
+    ];
+
+    let ci = 0, showBn = true, aScore = 0, qScore = 0, aTarget = null, qTarget = null, bi = 0, picked = [];
+
+    function switchTab(name, el){
+      document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+      el.classList.add("active");
+      document.getElementById("p-"+name).classList.add("active");
+    }
+
+    function speak(text){
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "de-DE";
+      speechSynthesis.speak(u);
+    }
+
+    function renderCard(){
+      const c = vocab[ci];
+      document.getElementById("c-lvl").textContent = c.lvl;
+      document.getElementById("c-count").textContent = `${ci+1} / ${vocab.length}`;
+      document.getElementById("c-word").textContent = `${c.article} ${c.word}`;
+      document.getElementById("c-pron").textContent = c.pron;
+      document.getElementById("c-bn").textContent = showBn ? c.bn : "••••••";
+      document.getElementById("c-ex").innerHTML = `<strong>DE:</strong> ${c.de}<br><strong>BN:</strong> ${showBn ? c.bne : "••••••"}`;
+    }
+    function toggleMeaning(){ showBn = !showBn; renderCard(); }
+    function nextCard(){ ci = (ci+1)%vocab.length; renderCard(); }
+
+    function loadArticleQ(){
+      aTarget = vocab[Math.floor(Math.random()*vocab.length)];
+      document.getElementById("a-word").textContent = `___ ${aTarget.word}`;
+      document.getElementById("a-pron").textContent = `উচ্চারণ: ${aTarget.word}`;
+      document.getElementById("a-bn").textContent = `অর্থ: ${aTarget.bn}`;
+      document.getElementById("a-fb").textContent = "";
+      const box = document.getElementById("a-opts");
+      box.innerHTML = "";
+      ["der","die","das"].forEach(art=>{
+        const b = document.createElement("button");
+        b.className = "opt";
+        b.textContent = art;
+        b.onclick = ()=>{
+          if(art === aTarget.article){ aScore++; b.classList.add("ok"); document.getElementById("a-fb").textContent = `সঠিক! ${aTarget.article} ${aTarget.word} — ${aTarget.bn}`; speak(`${aTarget.article} ${aTarget.word}`); }
+          else { b.classList.add("bad"); document.getElementById("a-fb").textContent = `ভুল। সঠিক আর্টিকেল: ${aTarget.article} ${aTarget.word}`; }
+          document.getElementById("a-score").textContent = `স্কোর: ${aScore}`;
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function loadQuizQ(){
+      qTarget = vocab[Math.floor(Math.random()*vocab.length)];
+      document.getElementById("q-bn").textContent = qTarget.bn;
+      document.getElementById("q-hint").textContent = "সঠিক জার্মান শব্দটি বেছে নিন";
+      document.getElementById("q-fb").textContent = "";
+      const pool = [...vocab].sort(()=>Math.random()-0.5).slice(0,4);
+      if(!pool.some(x=>x.word===qTarget.word)) pool[0] = qTarget;
+      pool.sort(()=>Math.random()-0.5);
+      const box = document.getElementById("q-opts");
+      box.innerHTML = "";
+      pool.forEach(item=>{
+        const b = document.createElement("button");
+        b.className = "opt";
+        b.textContent = `${item.article} ${item.word}`;
+        b.onclick = ()=>{
+          if(item.word === qTarget.word){ qScore++; b.classList.add("ok"); document.getElementById("q-fb").textContent = `সঠিক! (${item.pron})`; speak(`${item.article} ${item.word}`); }
+          else { b.classList.add("bad"); document.getElementById("q-fb").textContent = `ভুল। উত্তর: ${qTarget.article} ${qTarget.word}`; }
+          document.getElementById("q-score").textContent = `স্কোর: ${qScore}`;
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function renderSentence(){
+      const s = sentences[bi];
+      picked = [];
+      document.getElementById("b-idx").textContent = `${bi+1} / ${sentences.length}`;
+      document.getElementById("b-bn").textContent = `বাংলা: ${s.bn}`;
+      document.getElementById("b-pron").textContent = `উচ্চারণ: ${s.pron}`;
+      document.getElementById("b-fb").textContent = "";
+      renderSlots();
+      const bank = document.getElementById("b-bank");
+      bank.innerHTML = "";
+      [...s.parts].sort(()=>Math.random()-0.5).forEach(part=>{
+        const chip = document.createElement("button");
+        chip.className = "chip";
+        chip.textContent = part;
+        chip.onclick = ()=>{ picked.push(part); chip.disabled = true; chip.style.opacity = .45; renderSlots(); };
+        bank.appendChild(chip);
+      });
+    }
+    function renderSlots(){
+      const slot = document.getElementById("b-slot");
+      slot.innerHTML = picked.length ? "" : "<span style='color:#94a3b8'>নিচের শব্দগুলো ট্যাপ করে বাক্য বানান...</span>";
+      picked.forEach(p=>{
+        const tag = document.createElement("span");
+        tag.className = "chip";
+        tag.style.background = "#0284c7";
+        tag.textContent = p;
+        slot.appendChild(tag);
+      });
+    }
+    function clearSentence(){ renderSentence(); }
+    function checkSentence(){
+      const expected = sentences[bi].parts.slice(0,3).join(" ");
+      const got = picked.join(" ");
+      if(got === expected){ document.getElementById("b-fb").textContent = `দারুণ! সঠিক বাক্য: ${got}`; speak(got); }
+      else { document.getElementById("b-fb").textContent = `আবার চেষ্টা করুন। সঠিক বাক্য: ${expected}`; }
+    }
+    function nextSentence(){ bi = (bi+1)%sentences.length; renderSentence(); }
+
+    renderCard(); loadArticleQ(); loadQuizQ(); renderSentence();
+  </script>
+</body>
+</html>
